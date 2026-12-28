@@ -402,9 +402,9 @@
       <button id="btnCleanMode" title="وضع التسجيل النظيف بدون قوائم">🖥 وضع العرض</button>
       <button id="btnMicToggle" class="active" title="تشغيل أو إيقاف المايك أثناء تسجيل الفيديو">🎙 المايك: يعمل</button>
       <button id="btnAudioOnly" title="تسجيل فويس أوفر صوتي مستقل">🎧 صوت فقط</button>
-      <button id="btnScreenRec" class="btn-rec" title="تسجيل شاشة الملعب فيديو WebM">
+      <button id="btnScreenRec" class="btn-rec" title="تسجيل شاشة الملعب فيديو MP4">
         <span class="rec-dot"></span>
-        <span id="recBtnLabel">تسجيل فيديو</span>
+        <span id="recBtnLabel">تسجيل MP4</span>
       </button>
     </div>
   </header>
@@ -1816,11 +1816,25 @@
       recState.audioOnly = false;
       recState.mediaRecorder = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 6000000 });
       recState.mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) recState.chunks.push(ev.data); };
-      recState.mediaRecorder.onstop = () => {
+      recState.mediaRecorder.onstop = async () => {
         const blob = new Blob(recState.chunks, { type: mime });
         const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-        downloadBlob(blob, `tactix3d-analysis-${ts}.webm`);
-        showToast('تم حفظ الفيديو المسجّل بنجاح!');
+        if (window.tactixDesktop && window.tactixDesktop.saveAsMp4) {
+          showToast('جاري التحويل وحفظ الفيديو بصيغة MP4...');
+          const arrBuf = await blob.arrayBuffer();
+          const res = await window.tactixDesktop.saveAsMp4(arrBuf, `tactix3d-analysis-${ts}.mp4`);
+          if (res && res.ok) {
+            showToast('تم حفظ الفيديو بصيغة MP4 بنجاح!');
+          } else if (res && res.canceled) {
+            showToast('تم إلغاء الحفظ');
+          } else {
+            downloadBlob(blob, `tactix3d-analysis-${ts}.webm`);
+            showToast('تعذّر التحويل إلى MP4 — تم الحفظ WebM');
+          }
+        } else {
+          downloadBlob(blob, `tactix3d-analysis-${ts}.webm`);
+          showToast('تم حفظ الفيديو المسجّل بنجاح!');
+        }
       };
 
       recState.mediaRecorder.start(250);

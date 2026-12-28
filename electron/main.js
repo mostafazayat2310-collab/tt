@@ -1,5 +1,10 @@
-const { app, BrowserWindow, session, desktopCapturer, ipcMain } = require('electron');
+const { app, BrowserWindow, session, desktopCapturer, ipcMain, dialog } = require('electron');
 const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const { execFile } = require('child_process');
+
+const ffmpegPath = require('ffmpeg-static').replace('app.asar', 'app.asar.unpacked');
 
 let mainWindow = null;
 
@@ -49,6 +54,38 @@ function createWindow() {
 }
 
 ipcMain.handle('get-app-version', () => app.getVersion());
+
+ipcMain.handle('save-as-mp4', async (event, buffer, suggestedName) => {
+  const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+    title: 'حفظ فيديو التحليل بصيغة MP4',
+    defaultPath: path.join(app.getPath('videos'), suggestedName || 'tactix3d-analysis.mp4'),
+    filters: [{ name: 'MP4 Video', extensions: ['mp4'] }]
+  });
+  if (canceled || !filePath) return { ok: false, canceled: true };
+
+  const tmpIn = path.join(os.tmpdir(), `tactix_${Date.now()}.webm`);
+  fs.writeFileSync(tmpIn, Buffer.from(buffer));
+
+  return new Promise((resolve) => {
+    const args = [
+      '-y',
+      '-i', tmpIn,
+      '-c:v', 'libx264',
+      '-preset', 'fast',
+      '-crf', '20',
+      '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac',
+      '-b:a', '192k',
+      '-movflags', '+faststart',
+      filePath
+    ];
+    execFile(ffmpegPath, args, (error) => {
+      try { fs.unlinkSync(tmpIn); } catch (_) {}
+      if (error) return resolve({ ok: false, error: error.message });
+      resolve({ ok: true, filePath });
+    });
+  });
+});
 
 app.whenReady().then(() => {
   createWindow();

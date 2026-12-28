@@ -1,13 +1,16 @@
 {
   "name": "tactix3d-studio",
-  "version": "1.0.0",
-  "description": "Offline 3D Football Tactical Analysis Touchpad & Screen Recorder Studio for Windows",
+  "version": "1.1.0",
+  "description": "Offline 3D Football Tactical Analysis Touchpad & MP4 Screen Recorder Studio for Windows",
   "main": "electron/main.js",
   "author": "Tactix3D Studio",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-builder --win nsis portable"
+    "build:win": "electron-builder --win portable --publish never"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -19,6 +22,9 @@
     "directories": {
       "output": "dist"
     },
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**"
+    ],
     "files": [
       "app/**/*",
       "electron/**/*",
@@ -27,21 +33,11 @@
     "win": {
       "target": [
         {
-          "target": "nsis",
-          "arch": ["x64"]
-        },
-        {
           "target": "portable",
           "arch": ["x64"]
         }
       ],
       "artifactName": "${productName}-${version}-${arch}.${ext}"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
     }
   }
 }
